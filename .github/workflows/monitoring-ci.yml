@@ -1,0 +1,44 @@
+name: Monitoring CI
+on:
+  push:
+    branches: [main]
+    paths:
+      - "monitoring/**"
+      - "docker-compose.yml"
+      - "scripts/validate-monitoring.sh"
+      - ".github/workflows/monitoring-ci.yml"
+  pull_request:
+    paths:
+      - "monitoring/**"
+      - "docker-compose.yml"
+      - ".github/workflows/monitoring-ci.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valider YAML et JSON
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 - <<'PY'
+          import glob, json, yaml
+          for f in glob.glob('monitoring/**/*.yml', recursive=True) + ['docker-compose.yml']:
+              yaml.safe_load(open(f))
+          for f in glob.glob('monitoring/**/*.json', recursive=True):
+              json.load(open(f))
+          print('YAML/JSON OK')
+          PY
+      - name: Valider la configuration Prometheus
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.54.1 check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.54.1 check rules /etc/prometheus/alert.rules.yml
+      - name: Valider Docker Compose
+        run: |
+          cp .env.example .env
+          docker compose config --quiet

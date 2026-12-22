@@ -1,0 +1,100 @@
+name: Laravel CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'laravel-api/**'
+      - '.github/workflows/laravel-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'laravel-api/**'
+      - '.github/workflows/laravel-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: laravel-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tests et Pint Laravel
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: laravel-api
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'true'
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_DATABASE: ecommerce_test
+      DB_USERNAME: root
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'root' }}
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      BENCHMARK_MODE: 'false'
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.DB_PASSWORD || 'root' }}
+          MYSQL_DATABASE: ecommerce_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -p$MYSQL_ROOT_PASSWORD"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: bcmath, ctype, dom, fileinfo, intl, mbstring, pdo_mysql, tokenizer, xml, zip
+          coverage: xdebug
+          tools: composer:v2
+
+      - name: Mettre en cache les dépendances Composer
+        uses: actions/cache@v4
+        with:
+          path: laravel-api/vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('laravel-api/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Préparer l'environnement de test
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Vérifier le style avec Pint
+        run: vendor/bin/pint --test
+
+      - name: Lancer les migrations
+        run: php artisan migrate --force
+
+      - name: Lancer les tests
+        run: php artisan test --coverage --min=0
+
+      - name: Publier les journaux
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laravel-logs
+          path: laravel-api/storage/logs/
+          if-no-files-found: ignore
+          retention-days: 14

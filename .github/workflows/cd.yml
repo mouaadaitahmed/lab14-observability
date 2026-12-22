@@ -1,0 +1,107 @@
+name: CD
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Étiquette des images GHCR à déployer
+        required: true
+        default: latest
+        type: string
+      mode:
+        description: Mode de déploiement
+        required: true
+        default: simulation
+        type: choice
+        options:
+          - simulation
+          - ssh
+  workflow_run:
+    workflows: [Docker Build]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Déploiement production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+    env:
+      IMAGE_TAG: ${{ inputs.image_tag || 'latest' }}
+      DEPLOY_MODE: ${{ inputs.mode || 'simulation' }}
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Vérifier la configuration Compose
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          rm .env
+
+      - name: Se connecter à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Vérifier la présence des images
+        run: |
+          for stack in spring express laravel laravel-nginx; do
+            echo "Vérification de $REGISTRY/lab14-observability-$stack:$IMAGE_TAG"
+            docker manifest inspect "$REGISTRY/lab14-observability-$stack:$IMAGE_TAG" > /dev/null
+          done
+
+      - name: Déploiement simulé
+        if: env.DEPLOY_MODE == 'simulation'
+        run: |
+          echo "Simulation : aucune machine distante n'est modifiée."
+          echo "Images prêtes : $REGISTRY/lab14-observability-{spring,express,laravel,laravel-nginx}:$IMAGE_TAG"
+          echo "Commandes prévues sur le serveur : docker compose pull && docker compose up -d"
+          echo "Contrôles prévus : curl -fsS http://localhost:8080/actuator/health || curl -fsS http://localhost:8080/api/products"
+          echo "Contrôles prévus : curl -fsS http://localhost:3000/health && curl -fsS http://localhost:8000/api/products"
+
+      - name: Déploiement SSH
+        if: env.DEPLOY_MODE == 'ssh'
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "Secrets DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY et DEPLOY_PATH requis pour le mode ssh." >&2
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
+            "cd '$DEPLOY_PATH' && IMAGE_TAG='$IMAGE_TAG' docker compose pull && IMAGE_TAG='$IMAGE_TAG' docker compose up -d && docker compose ps"
+
+      - name: Vérification après déploiement SSH
+        if: env.DEPLOY_MODE == 'ssh'
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new "$DEPLOY_USER@$DEPLOY_HOST" \
+            "curl -fsS http://localhost:3000/health && curl -fsS http://localhost:8000/api/products > /dev/null && curl -fsS http://localhost:8080/api/products > /dev/null"
+          rm -f ~/.ssh/deploy_key
+
+      - name: Notes de retour arrière
+        if: always()
+        run: |
+          echo "Retour arrière : relancer ce workflow avec image_tag=sha-<ancien commit>."
+          echo "Le script scripts/rollback.sh applique la même procédure sur le serveur."

@@ -1,0 +1,61 @@
+name: Spring CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'spring-api/**'
+      - '.github/workflows/spring-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'spring-api/**'
+      - '.github/workflows/spring-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: spring-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build et tests Spring Boot
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: spring-api
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: spring-api/pom.xml
+
+      - name: Compiler, tester et mesurer la couverture
+        run: mvn -B verify
+
+      - name: Publier les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-test-reports
+          path: spring-api/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publier le rapport JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-jacoco-report
+          path: spring-api/target/site/jacoco/
+          if-no-files-found: ignore
+          retention-days: 14
