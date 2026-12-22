@@ -1,0 +1,50 @@
+groups:
+  - name: api-availability
+    rules:
+      - alert: ApiDown
+        expr: up{job=~"spring-api|express-api|laravel-api"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "API {{ $labels.job }} indisponible"
+          description: "La cible {{ $labels.instance }} ne répond plus depuis 1 minute. Vérifier docker compose ps et les logs du service."
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum by (job) (rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (job) (rate(http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Taux d'erreurs 5xx élevé sur {{ $labels.job }}"
+          description: "Plus de 5% de réponses 5xx sur 5 minutes. Chercher les erreurs dans Loki pour le service concerné."
+      - alert: SpringHighErrorRate
+        expr: |
+          (
+            sum by (job) (rate(http_server_requests_seconds_count{job="spring-api",status=~"5.."}[5m]))
+            /
+            clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job="spring-api"}[5m])), 0.001)
+          ) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Taux d'erreurs 5xx élevé sur spring-api"
+          description: "Plus de 5% de réponses 5xx sur 5 minutes."
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (job, le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence p95 élevée sur {{ $labels.job }}"
+          description: "Le p95 dépasse 1 seconde sur 5 minutes. Vérifier la base de données et les traces Tempo."
+      - alert: SpringHighLatencyP95
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="spring-api"}[5m]))) > 1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence p95 élevée sur spring-api"
+          description: "Le p95 dépasse 1 seconde sur 5 minutes."

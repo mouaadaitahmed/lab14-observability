@@ -1,0 +1,652 @@
+openapi: 3.0.1
+info:
+  title: API Produits Spring Boot
+  description: "API REST de produits, catégories et commandes sécurisée par JWT"
+  contact:
+    name: Mouaad
+  version: 1.0.0
+servers:
+- url: http://localhost:8080
+  description: Serveur local
+security:
+- bearerAuth: []
+tags:
+- name: Catégories
+  description: Gestion des catégories
+- name: Authentification
+  description: "Inscription, connexion et renouvellement du jeton JWT"
+- name: Santé
+  description: État de l'API
+- name: Produits
+  description: Gestion des produits
+- name: Commandes
+  description: Gestion des commandes
+paths:
+  /api/products/{id}:
+    get:
+      tags:
+      - Produits
+      summary: Consulter un élément par identifiant
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ProductDto'
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Produits
+      summary: Mettre à jour un élément
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ProductDto'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Produits
+      summary: Supprimer un élément
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+      security:
+      - bearerAuth: []
+  /api/categories/{id}:
+    get:
+      tags:
+      - Catégories
+      summary: Consulter un élément par identifiant
+      operationId: get_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CategoryDto'
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Catégories
+      summary: Mettre à jour un élément
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CategoryDto'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Catégories
+      summary: Supprimer un élément
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /api/products:
+    get:
+      tags:
+      - Produits
+      summary: "Lister avec pagination (page commence à 1, page=0 accepté pour la\
+        \ première page ; per_page par défaut 20, alias size et limit)"
+      operationId: list
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1
+      - name: per_page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: id
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PageProductDto'
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Produits
+      summary: Créer un élément
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ProductDto'
+      security:
+      - bearerAuth: []
+  /api/orders:
+    get:
+      tags:
+      - Commandes
+      summary: Lister avec pagination
+      operationId: list_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderDto'
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Commandes
+      summary: Créer un élément
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/OrderDto'
+      security:
+      - bearerAuth: []
+  /api/categories:
+    get:
+      tags:
+      - Catégories
+      summary: Lister avec pagination
+      operationId: list_2
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryDto'
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Catégories
+      summary: Créer un élément
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryDto'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CategoryDto'
+      security:
+      - bearerAuth: []
+  /api/auth/register:
+    post:
+      tags:
+      - Authentification
+      summary: Inscrire un utilisateur (rôle USER imposé)
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: string
+  /api/auth/refresh:
+    post:
+      tags:
+      - Authentification
+      summary: Renouveler un JWT encore valide
+      operationId: refresh
+      parameters:
+      - name: Authorization
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+  /api/auth/login:
+    post:
+      tags:
+      - Authentification
+      summary: Se connecter et recevoir un JWT
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/JwtResponse'
+  /api/products/search:
+    get:
+      tags:
+      - Produits
+      summary: Rechercher par mot-clé
+      operationId: search
+      parameters:
+      - name: keyword
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductDto'
+      security:
+      - bearerAuth: []
+  /api/orders/{id}:
+    get:
+      tags:
+      - Commandes
+      summary: Consulter un élément par identifiant
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/OrderDto'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Commandes
+      summary: Supprimer un élément
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      security:
+      - bearerAuth: []
+  /health:
+    get:
+      tags:
+      - Santé
+      summary: Vérifier que l'API est en ligne
+      operationId: health
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/health:
+    get:
+      tags:
+      - Santé
+      summary: Vérifier que l'API est en ligne
+      operationId: health_1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /api/categories/{id}/products:
+    get:
+      tags:
+      - Catégories
+      summary: Opération products
+      operationId: products
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductDto'
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    ProductDto:
+      required:
+      - category_id
+      - name
+      - price
+      type: object
+      properties:
+        category_id:
+          type: integer
+          format: int64
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          format: double
+        stock:
+          minimum: 0
+          type: integer
+          format: int32
+    CategoryDto:
+      required:
+      - name
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    OrderRequest:
+      required:
+      - productIds
+      type: object
+      properties:
+        productIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+    OrderDto:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        orderDate:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemDto'
+    OrderItemDto:
+      required:
+      - productId
+      - quantity
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          format: int32
+    RegisterRequest:
+      required:
+      - email
+      - password
+      - username
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    JwtResponse:
+      type: object
+      properties:
+        token:
+          type: string
+    PageProductDto:
+      type: object
+      properties:
+        totalPages:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        pageable:
+          $ref: '#/components/schemas/PageableObject'
+        first:
+          type: boolean
+        last:
+          type: boolean
+        size:
+          type: integer
+          format: int32
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductDto'
+        number:
+          type: integer
+          format: int32
+        sort:
+          type: array
+          items:
+            $ref: '#/components/schemas/SortObject'
+        numberOfElements:
+          type: integer
+          format: int32
+        empty:
+          type: boolean
+    PageableObject:
+      type: object
+      properties:
+        pageNumber:
+          type: integer
+          format: int32
+        pageSize:
+          type: integer
+          format: int32
+        offset:
+          type: integer
+          format: int64
+        sort:
+          type: array
+          items:
+            $ref: '#/components/schemas/SortObject'
+        paged:
+          type: boolean
+        unpaged:
+          type: boolean
+    SortObject:
+      type: object
+      properties:
+        direction:
+          type: string
+        nullHandling:
+          type: string
+        ascending:
+          type: boolean
+        property:
+          type: string
+        ignoreCase:
+          type: boolean
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

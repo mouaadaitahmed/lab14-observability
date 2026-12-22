@@ -1,0 +1,477 @@
+openapi: 3.0.3
+info:
+  title: API Produits Express
+  description: API REST de produits et catégories avec authentification JWT et rôles user/admin
+  version: 1.0.0
+  contact:
+    name: Mouaad
+servers:
+  - url: http://localhost:3000
+    description: Serveur local / Docker
+tags:
+  - name: Authentification
+  - name: Produits
+  - name: Catégories
+paths:
+  /health:
+    get:
+      tags: [Authentification]
+      summary: Vérifier que l'API répond
+      responses:
+        '200':
+          description: API en ligne
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+  /api/auth/register:
+    post:
+      tags: [Authentification]
+      summary: Inscrire un utilisateur (rôle user imposé)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Inscription réussie, jetons renvoyés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter avec email et mot de passe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Connexion réussie, jetons renvoyés
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/auth/refresh:
+    post:
+      tags: [Authentification]
+      summary: Renouveler le jeton d'accès
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: Nouveau jeton d'accès
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+  /api/auth/me:
+    get:
+      tags: [Authentification]
+      summary: Profil de l'utilisateur connecté
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil utilisateur
+        '401':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Authentification]
+      summary: Supprimer son compte
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Compte supprimé
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/products:
+    get:
+      tags: [Produits]
+      summary: Lister les produits (recherche, filtres, tri, pagination)
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: category_id
+          in: query
+          schema: { type: integer }
+        - name: minPrice
+          in: query
+          schema: { type: number }
+        - name: maxPrice
+          in: query
+          schema: { type: number }
+        - name: inStock
+          in: query
+          schema: { type: boolean }
+        - name: sortBy
+          in: query
+          schema: { type: string, enum: [name, price, stock, created_at] }
+        - name: order
+          in: query
+          schema: { type: string, enum: [ASC, DESC] }
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      responses:
+        '200':
+          description: Liste paginée des produits
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+    post:
+      tags: [Produits]
+      summary: Créer un produit (authentifié)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Produit créé
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/products/with-category:
+    post:
+      tags: [Produits]
+      summary: Créer une catégorie et un produit en transaction (authentifié)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category, product]
+              properties:
+                category:
+                  $ref: '#/components/schemas/CategoryRequest'
+                product:
+                  $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '201':
+          description: Catégorie et produit créés
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/products/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [Produits]
+      summary: Consulter un produit
+      responses:
+        '200':
+          description: Produit trouvé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags: [Produits]
+      summary: Mettre à jour un produit (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Produit mis à jour
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags: [Produits]
+      summary: Mettre à jour partiellement un produit (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+      responses:
+        '200':
+          description: Produit mis à jour
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Produits]
+      summary: Supprimer un produit (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Produit supprimé
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          $ref: '#/components/responses/Error'
+  /api/categories:
+    get:
+      tags: [Catégories]
+      summary: Lister les catégories
+      responses:
+        '200':
+          description: Liste des catégories
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, example: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Category'
+    post:
+      tags: [Catégories]
+      summary: Créer une catégorie (authentifié)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Catégorie créée
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [Catégories]
+      summary: Consulter une catégorie
+      responses:
+        '200':
+          description: Catégorie trouvée
+        '404':
+          $ref: '#/components/responses/Error'
+    put:
+      tags: [Catégories]
+      summary: Mettre à jour une catégorie (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Catégorie mise à jour
+        '403':
+          $ref: '#/components/responses/Error'
+    patch:
+      tags: [Catégories]
+      summary: Mettre à jour partiellement une catégorie (admin)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: Catégorie mise à jour
+        '403':
+          $ref: '#/components/responses/Error'
+    delete:
+      tags: [Catégories]
+      summary: Supprimer une catégorie (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Catégorie supprimée
+        '403':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Error:
+      description: Erreur
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, example: false }
+              message: { type: string }
+    ValidationError:
+      description: Erreurs de validation
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, example: false }
+              errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    field: { type: string }
+                    message: { type: string }
+  schemas:
+    Message:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, example: client1 }
+        email: { type: string, format: email, example: client1@example.com }
+        password: { type: string, format: password, example: Client123! }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, example: admin@example.com }
+        password: { type: string, format: password, example: Admin123! }
+    AuthResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            token: { type: string }
+            refreshToken: { type: string }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, admin] }
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Laptop Dell XPS 15 }
+        description: { type: string, nullable: true }
+        price: { type: number, example: 1299.99 }
+        stock: { type: integer, example: 10 }
+        category_id: { type: integer, nullable: true }
+        category_name: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ProductRequest:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 150, example: Casque Audio }
+        description: { type: string, maxLength: 1000 }
+        price: { type: number, exclusiveMinimum: 0, example: 149.99 }
+        stock: { type: integer, minimum: 0, example: 40 }
+        category_id: { type: integer, nullable: true, example: 1 }
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Électronique }
+        description: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 3, maxLength: 100, example: Sport }
+        description: { type: string, maxLength: 500 }
+    Pagination:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }

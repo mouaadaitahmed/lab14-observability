@@ -1,0 +1,568 @@
+openapi: 3.0.0
+info:
+  title: API E-commerce Laravel
+  description: 'API REST e-commerce sécurisée par Laravel Sanctum : produits, catégories,
+    clients et commandes'
+  contact:
+    name: Mouaad
+  version: 1.0.0
+servers:
+- url: http://localhost:8000
+  description: Serveur local / Docker
+paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Authentification
+      summary: Inscrire un utilisateur (rôle USER imposé)
+      operationId: c7bb21a0d87049e161b8e4c9b0d909f2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Client Test
+                email:
+                  type: string
+                  format: email
+                  example: client@example.com
+                password:
+                  type: string
+                  format: password
+                  example: Client123!
+                password_confirmation:
+                  type: string
+                  format: password
+                  example: Client123!
+        required: true
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /api/auth/login:
+    post:
+      tags:
+      - Authentification
+      summary: Se connecter et recevoir un jeton Sanctum
+      operationId: dd51a484b7fa0f97c7680fdbde14cf5f
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@example.com
+                password:
+                  type: string
+                  format: password
+                  example: Admin123!
+        required: true
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /api/auth/me:
+    get:
+      tags:
+      - Authentification
+      summary: Profil de l'utilisateur connecté
+      operationId: b5de204f5e452ef51327c691aa99e77c
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+  /api/auth/logout:
+    post:
+      tags:
+      - Authentification
+      summary: Révoquer le jeton courant
+      operationId: df9bdc6c7a6d9f20b983526b2ec0f698
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+  /api/categories:
+    get:
+      tags:
+      - Catégories
+      summary: Lister les catégories
+      operationId: ac9c4d978ea4e5b72915ca9728e5b8b1
+      responses:
+        '200':
+          description: Succès
+    post:
+      tags:
+      - Catégories
+      summary: Créer une catégorie (authentifié)
+      operationId: cca49a87d9b0ebb9a98ad7c154b71737
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+      security:
+      - bearerAuth: []
+  /api/categories/{category}:
+    get:
+      tags:
+      - Catégories
+      summary: Consulter une catégorie
+      operationId: ff3ab984d3fe877eb16da6009394d694
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+    put:
+      tags:
+      - Catégories
+      summary: Mettre à jour une catégorie (ADMIN)
+      operationId: 3146e96866d62a90bd01a7070fd61470
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Catégories
+      summary: Supprimer une catégorie (ADMIN)
+      operationId: 88c22abd8149aea4b3bdcb280a0fddf7
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+  /api/customers:
+    get:
+      tags:
+      - Clients
+      summary: Lister les clients (authentifié)
+      operationId: 1b873d7b0c63876f30a978b52c4d24d2
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Clients
+      summary: Créer un client (authentifié)
+      operationId: 747630c757eae4c38404384330e68c57
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+      security:
+      - bearerAuth: []
+  /api/customers/{customer}:
+    get:
+      tags:
+      - Clients
+      summary: Consulter un client (authentifié)
+      operationId: 759c7d0a3318870b151c5d02cf5e7108
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+      security:
+      - bearerAuth: []
+    put:
+      tags:
+      - Clients
+      summary: Mettre à jour un client (ADMIN)
+      operationId: 1cdec79c0426d12f4c705878a1dbd105
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+        required: true
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Clients
+      summary: Supprimer un client (ADMIN)
+      operationId: d9b736a16f6aa96eed5c485bc2346600
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+  /api/orders:
+    get:
+      tags:
+      - Commandes
+      summary: 'Lister ses commandes (ADMIN : toutes)'
+      operationId: 955bb77a45ae173a485fadb8befed93f
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+    post:
+      tags:
+      - Commandes
+      summary: Créer une commande en transaction (ability order:create)
+      operationId: 2123ba58dadb22bd6f2c8081af562230
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequest'
+        required: true
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+      security:
+      - bearerAuth: []
+  /api/orders/{order}:
+    get:
+      tags:
+      - Commandes
+      summary: Consulter une commande (propriétaire ou ADMIN)
+      operationId: 8114ac185cc1bf301d8862617e497098
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+      security:
+      - bearerAuth: []
+  /api/products:
+    get:
+      tags:
+      - Produits
+      summary: Lister les produits (filtres, tri, pagination)
+      operationId: d97d1c3727cbac49708b85f7d11f7d58
+      responses:
+        '200':
+          description: Succès
+    post:
+      tags:
+      - Produits
+      summary: Créer un produit (ability product:create)
+      operationId: 785644b7d7dd38af4b51dafd0fbc1b6d
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+        required: true
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+      security:
+      - bearerAuth: []
+  /api/products/{product}:
+    get:
+      tags:
+      - Produits
+      summary: Consulter un produit
+      operationId: db00b523e69d5dbc09c6edad76374bdc
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+    put:
+      tags:
+      - Produits
+      summary: Mettre à jour un produit (ADMIN)
+      operationId: f47cf55f4f3e0b134b5e7d9a8373725d
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductRequest'
+        required: true
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+      security:
+      - bearerAuth: []
+    delete:
+      tags:
+      - Produits
+      summary: Supprimer un produit (ADMIN)
+      operationId: ac878db81fdb1333b21fc79e574a5a17
+      responses:
+        '200':
+          description: Succès
+      security:
+      - bearerAuth: []
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Laptop Dell XPS 15
+        slug:
+          type: string
+          example: laptop-dell-xps-15
+        description:
+          type: string
+          nullable: true
+        price:
+          type: number
+          example: 14999
+        stock:
+          type: integer
+          example: 10
+        is_active:
+          type: boolean
+          example: true
+        category_id:
+          type: integer
+          nullable: true
+          example: 1
+    ProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Casque Audio
+        slug:
+          type: string
+          example: casque-audio
+        description:
+          type: string
+        price:
+          type: number
+          example: 149.99
+        stock:
+          type: integer
+          example: 40
+        is_active:
+          type: boolean
+          example: true
+        category_id:
+          type: integer
+          nullable: true
+          example: 1
+      required:
+      - name
+      - price
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Informatique
+        slug:
+          type: string
+          example: informatique
+        description:
+          type: string
+          nullable: true
+        products_count:
+          type: integer
+          example: 7
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Sport
+        slug:
+          type: string
+          example: sport
+        description:
+          type: string
+      required:
+      - name
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Sara Benali
+        email:
+          type: string
+          format: email
+          example: sara@example.com
+        phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        customer_id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          nullable: true
+          example: 2
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - shipped
+          - delivered
+          - cancelled
+          example: pending
+        total:
+          type: number
+          example: 299.98
+        ordered_at:
+          type: string
+          format: date-time
+    OrderRequest:
+      type: object
+      properties:
+        customer_id:
+          type: integer
+          example: 1
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                example: 1
+              quantity:
+                type: integer
+                example: 2
+      required:
+      - customer_id
+      - items
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Inscription réussie
+        data:
+          type: object
+          properties:
+            user:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  example: 2
+                name:
+                  type: string
+                  example: Client Test
+                email:
+                  type: string
+                  format: email
+                  example: client@example.com
+                roles:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                  - USER
+            token:
+              type: string
+              example: 1|jeton-sanctum
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+tags:
+- name: Authentification
+  description: Inscription, connexion et jetons Sanctum
+- name: Produits
+  description: Gestion des produits
+- name: Catégories
+  description: Gestion des catégories
+- name: Clients
+  description: Gestion des clients
+- name: Commandes
+  description: Commandes du propriétaire ou de l'administrateur
